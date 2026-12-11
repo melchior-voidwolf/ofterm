@@ -28,7 +28,7 @@ OFTerm is an independent terminal workspace for [fnOS](https://www.fnnas.com/). 
   </tr>
 </table>
 
-> **Status:** 1.1.4. The package builds for x86_64 and arm64. Submission to the fnOS app store is in progress; until it is approved, install the `.fpk` from GitHub Releases.
+> **Status:** 1.1.5. The package builds for x86_64 and arm64. Submission to the fnOS app store is in progress; until it is approved, install the `.fpk` from GitHub Releases.
 
 ## Design
 
@@ -156,8 +156,8 @@ docs/                        architecture, security, privacy, compatibility
 
 ## Download
 
-- **Stable release (x86_64):** https://github.com/melchior-voidwolf/ofterm/releases/latest/download/ofterm_1.1.4_x86.fpk
-- **Stable release (arm64):** https://github.com/melchior-voidwolf/ofterm/releases/latest/download/ofterm_1.1.4_arm.fpk
+- **Stable release (x86_64):** https://github.com/melchior-voidwolf/ofterm/releases/latest/download/ofterm_1.1.5_x86.fpk
+- **Stable release (arm64):** https://github.com/melchior-voidwolf/ofterm/releases/latest/download/ofterm_1.1.5_arm.fpk
 - **Rolling/prerelease build:** trigger the Release workflow manually in Actions. It publishes to the `release` tag as `0.0.0-dev.<run-number>` (for example `ofterm_0.0.0-dev.123_x86.fpk`).
 
 `fnpack.json` points at the stable release; prerelease builds use the `release` tag explicitly.
@@ -192,7 +192,7 @@ chmod +x /tmp/fnpack
 FNPACK=/tmp/fnpack VERSION=0.1.0 node scripts/build-fpk.mjs --all
 ```
 
-Artifacts are written to `build/out/ofterm_1.1.4_x86.fpk` and `build/out/ofterm_1.1.4_arm.fpk`.
+Artifacts are written to `build/out/ofterm_1.1.5_x86.fpk` and `build/out/ofterm_1.1.5_arm.fpk`.
 
 Local development:
 
@@ -202,9 +202,11 @@ go build -o /tmp/ofterm ./cmd/ofterm
 OFTERM_MODE=direct OFTERM_LISTEN=127.0.0.1:5122 OFTERM_DATA_DIR=/tmp/ofterm-data /tmp/ofterm serve
 ```
 
+With the server running, `cd src/frontend && npm run test:completion` checks that a shell completion repaint reaches xterm as one write (see issue #3).
+
 ## CI and releases
 
-- `.github/workflows/ci.yml` runs on `main`/`master`/PRs: frontend tests/build, backend vet/tests, and linux cross-compilation. It does not publish packages.
+- `.github/workflows/ci.yml` runs on `main`/`master`/PRs: frontend tests/build, backend vet/tests, a browser completion-rendering regression, and linux cross-compilation. It does not publish packages.
 - `.github/workflows/release.yml` runs on `v*` tags and manual dispatch. Tags publish a stable release; manual runs publish a rolling prerelease to the `release` tag as `0.0.0-dev.<run-number>`. Every release runs the same tests as CI before publishing.
 - `.github/workflows/pages.yml` publishes `site/` to GitHub Pages whenever the site changes on `main`. The Pages source must be set to **GitHub Actions** once (Settings → Pages).
 - Tag builds attach `ofterm_<version>_x86.fpk`, `ofterm_<version>_arm.fpk`, and `SHA256SUMS`; rolling builds use the `0.0.0-dev.<run-number>` version.

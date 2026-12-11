@@ -28,7 +28,7 @@ OFTerm 是独立开发的 fnOS 终端工作区。它在 fnOS 桌面窗口内提�
   </tr>
 </table>
 
-> **状态：1.1.4。** x86_64 与 arm64 安装包均已可构建。飞牛官方商店提交审核进行中，审核通过前请从 GitHub Releases 安装 `.fpk`。
+> **状态：1.1.5。** x86_64 与 arm64 安装包均已可构建。飞牛官方商店提交审核进行中，审核通过前请从 GitHub Releases 安装 `.fpk`。
 
 ## 设计原则
 
@@ -154,8 +154,8 @@ docs/                        架构、安全、隐私、兼容性文档
 
 ## 下载
 
-- **稳定版（x86_64）：** https://github.com/melchior-voidwolf/ofterm/releases/latest/download/ofterm_1.1.4_x86.fpk
-- **稳定版（arm64）：** https://github.com/melchior-voidwolf/ofterm/releases/latest/download/ofterm_1.1.4_arm.fpk
+- **稳定版（x86_64）：** https://github.com/melchior-voidwolf/ofterm/releases/latest/download/ofterm_1.1.5_x86.fpk
+- **稳定版（arm64）：** https://github.com/melchior-voidwolf/ofterm/releases/latest/download/ofterm_1.1.5_arm.fpk
 - **滚动/预发布构建：** 在 Actions 中手动触发 Release，产物发布到 `release` tag，版本号为 `0.0.0-dev.<运行号>`（文件名如 `ofterm_0.0.0-dev.123_x86.fpk`）。
 
 `fnpack.json` 指向稳定版；预发布构建使用显式的 `release` tag。
@@ -190,7 +190,7 @@ chmod +x /tmp/fnpack
 FNPACK=/tmp/fnpack VERSION=0.1.0 node scripts/build-fpk.mjs --all
 ```
 
-产物位于 `build/out/ofterm_1.1.4_x86.fpk` 与 `build/out/ofterm_1.1.4_arm.fpk`。
+产物位于 `build/out/ofterm_1.1.5_x86.fpk` 与 `build/out/ofterm_1.1.5_arm.fpk`。
 
 本地开发：
 
@@ -200,9 +200,11 @@ go build -o /tmp/ofterm ./cmd/ofterm
 OFTERM_MODE=direct OFTERM_LISTEN=127.0.0.1:5122 OFTERM_DATA_DIR=/tmp/ofterm-data /tmp/ofterm serve
 ```
 
+服务启动后可在 `src/frontend` 运行 `npm run test:completion`，检查补全重绘是否一次写入 xterm（见 issue #3）。
+
 ## CI 与发布
 
-- `.github/workflows/ci.yml`：在 `main`/`master`/PR 上运行前端测试与构建、后端 vet/测试和 Linux 交叉编译，不发布安装包。
+- `.github/workflows/ci.yml`：在 `main`/`master`/PR 上运行前端测试与构建、后端 vet/测试、浏览器补全渲染回归测试和 Linux 交叉编译，不发布安装包。
 - `.github/workflows/release.yml`：在 `v*` tag 和手动触发时构建。tag 发布稳定版；手动触发会把滚动预发布发到 `release` tag，版本为 `0.0.0-dev.<运行号>`。发布前会运行与 CI 相同的测试。
 - `.github/workflows/pages.yml`：`main` 上的 `site/` 变化会自动发布到 GitHub Pages。需要一次性把 Pages 源设为 **GitHub Actions**（Settings → Pages）。
 - tag 构建附加 `ofterm_<版本>_x86.fpk`、`ofterm_<版本>_arm.fpk` 和 `SHA256SUMS`；滚动构建使用 `0.0.0-dev.<运行号>` 版本号。
