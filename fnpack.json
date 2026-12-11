@@ -4,12 +4,12 @@
     "name": "OFTerm 应用源",
     "author": "OFTerm Contributors",
     "homepage": "https://github.com/melchior-voidwolf/ofterm",
-    "description": "OFTerm 官方应用源:面向飞牛 fnOS 的开源 iTerm2 风格终端,支持分屏、终端内图片与经典终端配色。"
+    "description": "OFTerm 官方应用源:面向飞牛 fnOS 的开源 iTerm2 风格终端。"
   },
   "apps": {
     "ofterm": {
       "display_name": "OFTerm 终端",
-      "desc": "面向飞牛 fnOS 的开源 iTerm2 风格终端:分屏、标签页、终端内图片(imgcat/imgls)、经典配色,支持 x86_64/arm64。",
+      "desc": "面向飞牛 fnOS 的开源终端应用,iTerm2 风格界面与设置,提供本地 Shell。",
       "platform": [
         "x86",
         "arm"
@@ -36,6 +36,24 @@
       "is_docker": false,
       "service_port": "",
       "releases": {
+        "1.1.5": {
+          "changelog": "参见 Release notes:https://github.com/melchior-voidwolf/ofterm/releases/tag/v1.1.5",
+          "updated_at": "2026-12-11T10:12:16.565Z",
+          "os_min_version": "",
+          "os_max_version": "",
+          "packages": {
+            "x86": {
+              "download_url": "https://github.com/melchior-voidwolf/ofterm/releases/download/v1.1.5/ofterm_1.1.5_x86.fpk",
+              "sha256": "168868e8118785ce408d47dfa9f4559d591c2d2bb7895dc26a862ef27e7f928f",
+              "size": 3695942
+            },
+            "arm": {
+              "download_url": "https://github.com/melchior-voidwolf/ofterm/releases/download/v1.1.5/ofterm_1.1.5_arm.fpk",
+              "sha256": "d6c2d2f4537f266dd55657403cd7402d504259649c9cbe0d10a3e52343ec6342",
+              "size": 3386030
+            }
+          }
+        },
         "1.1.4": {
           "changelog": "参见 Release notes:https://github.com/melchior-voidwolf/ofterm/releases/tag/v1.1.4",
           "updated_at": "2026-11-10T13:31:50.934Z",
