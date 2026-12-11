@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "tsc -b && vite build && node scripts/ensure-dist-keep.mjs",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:completion": "node scripts/completion_regression.mjs"
   },
   "dependencies": {
     "@fontsource/jetbrains-mono": "^5.3.0",

@@ -9,6 +9,7 @@ import { apiUrl, wsUrl } from '../lib/api'
 import type { Settings } from '../settings/types'
 import { xtermTheme } from '../theme'
 import { t } from '../i18n'
+import { pushOutputParts, splitOutput, type OutputParserState, type OutputPart } from './output-parts'
 
 export type SessionStatus = 'connecting' | 'connected' | 'reconnecting' | 'ended' | 'error'
 
@@ -32,6 +33,7 @@ const OP_TITLE = 0x0b
 
 const encoder = new TextEncoder()
 const decoder = new TextDecoder()
+const EMPTY_OUTPUT = new Uint8Array(0)
 
 function encodeResize(cols: number, rows: number): Uint8Array {
   const out: number[] = [OP_RESIZE]
@@ -76,9 +78,8 @@ export class SessionClient {
   private settings: Settings
   private mode: 'light' | 'dark'
   private callbacks: SessionCallbacks
-  private multipart: { params: string; data: string } | null = null
-  private pendingOutput = new Uint8Array(0)
-  private outputQueue: Array<{ data: Uint8Array; image: boolean }> = []
+  private readonly outputState: OutputParserState = { pending: EMPTY_OUTPUT, multipart: null }
+  private outputQueue: OutputPart[] = []
   private pumpingOutput = false
   private imageEndWaiter: ((result: boolean | Promise<boolean>) => void) | null = null
 
@@ -159,102 +160,8 @@ export class SessionClient {
   }
 
 
-  // writeOutput turns iTerm2 MultipartFile streams into a single legacy
-  // File= OSC before the bytes reach xterm. Doing this in-stream (rather than
-  // re-writing after FileEnd) preserves the cursor position relative to the
-  // shell prompt that follows the image.
   private writeOutput(chunk: Uint8Array) {
-    if (this.pendingOutput.length) {
-      const merged = new Uint8Array(this.pendingOutput.length + chunk.length)
-      merged.set(this.pendingOutput)
-      merged.set(chunk, this.pendingOutput.length)
-      chunk = merged
-    }
-    this.pendingOutput = new Uint8Array(0)
-
-    const out: Array<{ data: Uint8Array; image: boolean }> = []
-    const text = (data: Uint8Array) => {
-      if (data.length) out.push({ data, image: false })
-    }
-    let start = 0
-    let i = 0
-    let pendingFrom = -1
-    while (i < chunk.length) {
-      if (chunk[i] !== 0x1b) {
-        i++
-        continue
-      }
-      if (i + 7 > chunk.length) {
-        // Split ESC ]1337; prefix: emit bytes before it and keep the rest.
-        text(chunk.subarray(start, i))
-        pendingFrom = i
-        break
-      }
-      const is1337 =
-        chunk[i + 1] === 0x5d &&
-        chunk[i + 2] === 0x31 && chunk[i + 3] === 0x33 &&
-        chunk[i + 4] === 0x33 && chunk[i + 5] === 0x37 && chunk[i + 6] === 0x3b
-      if (!is1337) {
-        text(chunk.subarray(start, i + 1))
-        start = i + 1
-        i++
-        continue
-      }
-      let end = -1
-      let termLen = 1
-      for (let j = i + 7; j < chunk.length; j++) {
-        if (chunk[j] === 0x07) {
-          end = j
-          termLen = 1
-          break
-        }
-        if (chunk[j] === 0x1b && chunk[j + 1] === 0x5c) {
-          end = j
-          termLen = 2
-          break
-        }
-      }
-      if (end < 0) {
-        // Incomplete OSC: do not emit the partial sequence twice.
-        text(chunk.subarray(start, i))
-        pendingFrom = i
-        break
-      }
-      const payload = decoder.decode(chunk.subarray(i + 7, end))
-      const nextStart = end + termLen
-      // Emit the bytes between the previous output and this OSC. imgls writes
-      // DECSC immediately before every thumbnail, and dropping that byte made
-      // the following DECRC restore a stale cursor position: every grid row
-      // then stacked on the first one.
-      text(chunk.subarray(start, i))
-      if (payload.startsWith('MultipartFile=')) {
-        this.multipart = {
-          params: payload.slice('MultipartFile='.length),
-          data: '',
-        }
-      } else if (this.multipart && payload.startsWith('FilePart=')) {
-        this.multipart.data += payload.slice('FilePart='.length)
-      } else if (this.multipart && payload === 'FileEnd') {
-        out.push({
-          data: encoder.encode(`\x1b]1337;File=${this.multipart.params}:${this.multipart.data}\x07`),
-          image: true,
-        })
-        this.multipart = null
-      } else {
-        out.push({
-          data: chunk.subarray(i, nextStart),
-          image: payload.startsWith('File=') && !/(^|;)inline=0(;|$)/.test(payload),
-        })
-      }
-      i = nextStart
-      start = nextStart
-    }
-    if (pendingFrom >= 0) {
-      this.pendingOutput = chunk.slice(pendingFrom)
-    } else if (start < chunk.length) {
-      text(chunk.subarray(start))
-    }
-    this.queueOutput(out)
+    this.queueOutput(splitOutput(chunk, this.outputState))
   }
 
   // The image addon places a picture at the cursor position current when the
@@ -278,9 +185,9 @@ export class SessionClient {
     }
   }
 
-  private queueOutput(parts: Array<{ data: Uint8Array; image: boolean }>) {
+  private queueOutput(parts: OutputPart[]) {
     if (!parts.length) return
-    this.outputQueue.push(...parts)
+    pushOutputParts(this.outputQueue, parts)
     void this.pumpOutput()
   }
 
